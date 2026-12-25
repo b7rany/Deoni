@@ -207,23 +207,40 @@ fun buildStatementText(
     currencyId: Long,
     entries: List<LedgerEntry>
 ): String {
+    val totalCredit = entries.filter { it.type > 0 }.sumOf { it.amount }
+    val totalDebit = entries.filter { it.type < 0 }.sumOf { it.amount }
+    val running = entries.sumOf { it.amount * it.type }
     val sb = StringBuilder()
+    sb.appendLine("                 === " + context.getString(R.string.app_name) + " ===")
     sb.appendLine(context.getString(R.string.statement_title, customer.name))
-    sb.appendLine(context.getString(currencyLabel(currencyId)))
-    sb.appendLine("──────────────")
+    sb.appendLine(context.getString(R.string.customer_name) + ": " + customer.name + " (" + displayPhone(customer.phone) + ")")
+    sb.appendLine(context.getString(R.string.designer) + ": " + AppSettings.userName.value + " (" + displayPhone(AppSettings.userPhone.value) + ")")
+    sb.appendLine(context.getString(currencyLabel(currencyId)) + " | " + formatDate(System.currentTimeMillis()))
+    sb.appendLine("════════════════════════════════════════════════")
+    sb.appendLine(context.getString(R.string.total_credit) + ": " + formatAmount(totalCredit) + "    |    " +
+        context.getString(R.string.total_debit) + ": " + formatAmount(totalDebit))
+    sb.appendLine(context.getString(R.string.balance) + ": " + balanceText(context, running, currencyId))
+    sb.appendLine("────────────────────────────────────────────────")
+    sb.appendLine("م | التاريخ | البيان / الملاحظة | له | عليه | الرصيد")
+    sb.appendLine("────────────────────────────────────────────────")
     if (entries.isEmpty()) sb.appendLine(context.getString(R.string.no_entries))
-    var running = 0L
-    for (e in entries) {
-        running += e.amount * e.type
-        sb.append(formatDate(e.date)).append(" | ")
-            .append(context.getString(if (e.type > 0) R.string.credit else R.string.debit))
-            .append(" ").append(formatAmount(e.amount))
-        if (!e.note.isNullOrBlank()) sb.append(" | ").append(e.note)
-        sb.appendLine()
+    var balance = 0L
+    entries.forEachIndexed { index, entry ->
+        balance += entry.amount * entry.type
+        sb.append(index + 1).append(" | ").append(formatDate(entry.date)).append(" | ")
+            .append(entry.note.orEmpty().ifBlank { "—" }).append(" | ")
+            .append(if (entry.type > 0) formatAmount(entry.amount) else "—").append(" | ")
+            .append(if (entry.type < 0) formatAmount(entry.amount) else "—").append(" | ")
+            .append(formatAmount(kotlin.math.abs(balance))).appendLine()
     }
-    sb.appendLine("──────────────")
+    sb.appendLine("────────────────────────────────────────────────")
+    sb.append(context.getString(R.string.total)).append(": ")
+        .append(context.getString(R.string.total_credit)).append(" ").append(formatAmount(totalCredit))
+        .append(" | ").append(context.getString(R.string.total_debit)).append(" ").append(formatAmount(totalDebit))
+    sb.appendLine()
     sb.append(context.getString(R.string.balance)).append(": ")
         .appendLine(balanceText(context, running, currencyId))
+    sb.appendLine()
     sb.append(context.getString(R.string.sent_from_app))
     return sb.toString()
 }
@@ -376,7 +393,29 @@ object PdfExport {
                 centered(context.getString(currencyLabel(currencyId)), currencyPaint, PAGE_W / 2f, usable)
                 y += 14f
                 centered(formatDate(System.currentTimeMillis()), infoPaint, PAGE_W / 2f, usable)
-                y += 10f
+                y += 18f
+                val summaryCredit = entries.filter { it.type > 0 }.sumOf { it.amount }
+                val summaryDebit = entries.filter { it.type < 0 }.sumOf { it.amount }
+                val summaryBalance = entries.sumOf { it.amount * it.type }
+                val cardGap = 8f
+                val cardW = (usable - cardGap * 2) / 3f
+                val cards = listOf(
+                    Triple(context.getString(R.string.total_debit), formatAmount(summaryDebit), Color.rgb(250, 238, 238)),
+                    Triple(context.getString(R.string.total_credit), formatAmount(summaryCredit), Color.rgb(235, 247, 241)),
+                    Triple(context.getString(R.string.balance), balanceText(context, summaryBalance, currencyId), Color.rgb(238, 244, 242))
+                )
+                cards.forEachIndexed { i, item ->
+                    val x = if (rtl) right - (i + 1) * cardW - i * cardGap else left + i * (cardW + cardGap)
+                    fill.color = item.third
+                    c.drawRoundRect(x, y, x + cardW, y + 42f, 7f, 7f, fill)
+                    val labelPaint = textPaint(8f, Color.DKGRAY, bold = true)
+                    val valuePaint = textPaint(10f, if (i == 0) red else if (i == 1) green else brand, bold = true)
+                    labelPaint.textAlign = Paint.Align.CENTER
+                    valuePaint.textAlign = Paint.Align.CENTER
+                    c.drawText(item.first, x + cardW / 2f, y + 15f, labelPaint)
+                    c.drawText(TextUtils.ellipsize(item.second, valuePaint, cardW - 8f, TextUtils.TruncateAt.END).toString(), x + cardW / 2f, y + 32f, valuePaint)
+                }
+                y += 54f
             }
             fill.color = brand
             c.drawRect(left, y, right, y + ROW_H, fill)

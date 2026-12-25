@@ -229,7 +229,7 @@ object StatementExport {
         val shown = entries.takeLast(100)
         val older = entries.dropLast(shown.size).sumOf { it.amount * it.type }
         val extra = if (entries.size > shown.size) 1 else 0
-        val height = (300 + rowH * (shown.size + extra + 1) + 140).toInt()
+        val height = (380 + rowH * (shown.size + extra + 1) + 140).toInt()
 
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
