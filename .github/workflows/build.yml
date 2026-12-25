@@ -6,12 +6,12 @@ on:
       version:
         description: "رقم الإصدار"
         required: true
-        default: "1.6.0"
+        default: "1.6.1"
         type: string
       version_code:
         description: "رقم البناء"
         required: true
-        default: "36"
+        default: "37"
         type: string
       release:
         description: "نشر الإصدار في GitHub Releases"
@@ -124,7 +124,7 @@ jobs:
           retention-days: 30
 
       - name: Publish GitHub Release
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release == true)
+        if: github.event_name == 'workflow_dispatch' && inputs.release == true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.event.inputs.version || '1.6.0' }}
