@@ -197,6 +197,8 @@
     <string name="update_available_message">يتوفر إصدار أحدث (%1$s). حمّل آخر إصدار للاستفادة من التحسينات الجديدة.</string>
     <string name="update_download">تحميل التحديث</string>
     <string name="update_later">لاحقاً</string>
+    <string name="update_notes_heading">أبرز التغييرات في هذا الإصدار</string>
+    <string name="update_notes_empty">لم تُرفق تفاصيل التحديث. افتح صفحة الإصدار لمعرفة المزيد.</string>
 
     <string name="active_customers">العملاء النشطون</string>
     <string name="archived_customers">الأرشيف</string>
