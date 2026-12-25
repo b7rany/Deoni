@@ -246,7 +246,6 @@ sealed interface Screen {
     data object Customers : Screen
     data object Reports : Screen
     data object Settings : Screen
-    data object About : Screen
     data class Ledger(val customerId: Long) : Screen
 }
 
@@ -277,7 +276,7 @@ fun AppNavigation() {
     val screen = Nav.screen
 
     BackHandler(enabled = screen != Screen.Home) {
-        Nav.screen = if (screen == Screen.About) Screen.Settings else Screen.Home
+        Nav.screen = Screen.Home
     }
 
     when (screen) {
@@ -297,11 +296,8 @@ fun AppNavigation() {
         Screen.Settings -> SettingsScreen(
             dao = dao,
             security = security,
-            onBack = { Nav.screen = Screen.Home },
-            onOpenAbout = { Nav.screen = Screen.About }
+            onBack = { Nav.screen = Screen.Home }
         )
-
-        Screen.About -> AboutScreen(onBack = { Nav.screen = Screen.Settings })
 
         is Screen.Ledger -> LedgerScreen(
             dao = dao,

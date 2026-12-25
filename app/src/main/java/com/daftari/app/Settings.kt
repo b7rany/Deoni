@@ -151,8 +151,7 @@ internal fun appVersion(context: Context): String = try {
 fun SettingsScreen(
     dao: Any?,
     security: SecurityStore,
-    onBack: () -> Unit,
-    onOpenAbout: () -> Unit
+    onBack: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -555,13 +554,69 @@ fun SettingsScreen(
             }
             HorizontalDivider()
 
-            // ---------- حول ----------
-            SettingsRow(
-                title = stringResource(R.string.about),
-                subtitle = stringResource(R.string.version, appVersion(context)),
-                onClick = onOpenAbout
-            )
-            Spacer(Modifier.height(24.dp))
+            // ---------- معلومات التطبيق (مدمجة أسفل الإعدادات) ----------
+            Spacer(Modifier.height(28.dp))
+            HorizontalDivider(Modifier.padding(horizontal = 24.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    stringResource(R.string.version, appVersion(context)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    stringResource(R.string.about_desc),
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center
+                )
+                HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                Text(
+                    stringResource(R.string.designed_by),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    stringResource(R.string.designer_name),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    stringResource(R.string.contact_designer),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(
+                    onClick = {
+                        val telegram = android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(AppInfo.TELEGRAM)
+                        )
+                        context.startActivity(telegram)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Telegram") }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "جميع الحقوق محفوظة © 2026",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+            Spacer(Modifier.height(16.dp))
         }
     }
 
@@ -876,90 +931,4 @@ private fun SecurityDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         }
     )
-}
-
-// ======================= حول التطبيق =======================
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AboutScreen(onBack: () -> Unit) {
-    val context = LocalContext.current
-    val year = Calendar.getInstance().get(Calendar.YEAR)
-    val appName = stringResource(R.string.app_name)
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.about)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back)
-                        )
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Spacer(Modifier.height(16.dp))
-            Text(
-                appName,
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                stringResource(R.string.version, appVersion(context)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray
-            )
-            Text(
-                stringResource(R.string.about_desc),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center
-            )
-
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-
-            Text(
-                stringResource(R.string.designed_by),
-                style = MaterialTheme.typography.titleSmall,
-                color = Color.Gray
-            )
-            Text(
-                stringResource(R.string.designer_name),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                stringResource(R.string.contact_designer),
-                style = MaterialTheme.typography.titleSmall,
-                color = Color.Gray
-            )
-            Button(
-                onClick = {
-                    val telegram = android.content.Intent(
-                        android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse(AppInfo.TELEGRAM)
-                    )
-                    context.startActivity(telegram)
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Telegram") }
-
-            Spacer(Modifier.height(16.dp))
-            Text("© $year $appName", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
-        }
-    }
 }
