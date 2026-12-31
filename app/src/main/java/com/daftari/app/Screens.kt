@@ -360,10 +360,10 @@ fun LedgerScreen(dao: LedgerDao, customerId: Long, onBack: () -> Unit) {
                         }
                     },
                     trailingContent = {
-                        Text(
-                            (if (e.type > 0) "↑ " else "↓ ") + formatAmount(e.amount),
+                        AnimatedValueText(
+                            value = (if (e.type > 0) "↑ " else "↓ ") + formatAmount(e.amount),
                             color = if (e.type > 0) creditColor() else debitColor(),
-                            style = MaterialTheme.typography.titleMedium,
+                            fontSize = MaterialTheme.typography.titleMedium.fontSize,
                             fontWeight = FontWeight.Bold
                         )
                     }
