@@ -287,9 +287,12 @@ private fun CustomerCard(
     currencyId: Long,
     hidden: Boolean,
     showBalance: Boolean = true,
+    itemModifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    OutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).clickable(onClick = onClick)) {
+    OutlinedCard(
+        itemModifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).clickable(onClick = onClick)
+    ) {
         Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
             PersonAvatar(c.id)
             Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
@@ -453,7 +456,7 @@ fun HomeScreen(dao: LedgerDao, onOpenCustomer: (Long) -> Unit, onOpenSettings: (
                     }
 
                     items(sorted.matching(query), key = { it.id }) { c ->
-                        CustomerCard(c, currencyId, hidden, showBalance = false) { onOpenCustomer(c.id) }
+                        CustomerCard(c, currencyId, hidden, showBalance = false, itemModifier = Modifier.animateItem()) { onOpenCustomer(c.id) }
                     }
                 }
             }
@@ -526,7 +529,7 @@ fun CustomersScreen(dao: LedgerDao, onOpenCustomer: (Long) -> Unit) {
                 )
             }
             items(customers.sortedBy { it.name.lowercase() }.matching(query), key = { it.id }) { c ->
-                CustomerCard(c, currencyId, hidden) { onOpenCustomer(c.id) }
+                CustomerCard(c, currencyId, hidden, itemModifier = Modifier.animateItem()) { onOpenCustomer(c.id) }
             }
         }
     }
