@@ -1,6 +1,8 @@
 package com.daftari.app
 
 import android.app.Activity
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.SolidColor
@@ -98,7 +100,14 @@ private fun WaveHeader() {
 private fun Stat(label: Int, value: String, unit: String, color: Color, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(stringResource(label), color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text(value, color = color, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        AnimatedValueText(
+            value = value,
+            color = color,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
         Text(unit, color = color, fontSize = 10.sp)
     }
 }
@@ -163,12 +172,28 @@ private fun CurrencyChips(selected: Long, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         CURRENCY_IDS.forEach { id ->
             val on = id == selected
+            val chipColor by animateColorAsState(
+                targetValue = if (on) Color(0xFF0D8040) else MaterialTheme.colorScheme.surface,
+                animationSpec = tween(
+                    durationMillis = AppMotion.ColorMs,
+                    easing = AppMotion.Standard
+                ),
+                label = "currency-chip-container"
+            )
+            val chipContentColor by animateColorAsState(
+                targetValue = if (on) Color.White else MaterialTheme.colorScheme.onSurface,
+                animationSpec = tween(
+                    durationMillis = AppMotion.ColorMs,
+                    easing = AppMotion.Standard
+                ),
+                label = "currency-chip-content"
+            )
             Surface(
                 onClick = { AppSettings.setCurrency(id) },
                 modifier = Modifier.weight(1f).height(46.dp),
                 shape = RoundedCornerShape(12.dp),
-                color = if (on) Color(0xFF0D8040) else MaterialTheme.colorScheme.surface,
-                contentColor = if (on) Color.White else MaterialTheme.colorScheme.onSurface
+                color = chipColor,
+                contentColor = chipContentColor
             ) {
                 Column(
                     verticalArrangement = Arrangement.Center,
