@@ -2,6 +2,7 @@ package com.daftari.app
 
 import android.app.Activity
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.text.TextStyle
@@ -291,7 +292,11 @@ private fun CustomerCard(
     onClick: () -> Unit
 ) {
     OutlinedCard(
-        itemModifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).clickable(onClick = onClick)
+        itemModifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 3.dp)
+            .animateContentSize(animationSpec = tween(AppMotion.ColorMs, easing = AppMotion.Standard))
+            .clickable(onClick = onClick)
     ) {
         Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
             PersonAvatar(c.id)
@@ -309,13 +314,14 @@ private fun CustomerCard(
 private fun BalancePill(balance: Long, currencyId: Long, hidden: Boolean) {
     val color = balanceColor(balance)
     val amount = if (hidden) HIDDEN else formatAmount(abs(balance))
-    Text(
-        stringResource(if (balance >= 0) R.string.credit else R.string.debit) +
+    AnimatedValueText(
+        value = stringResource(if (balance >= 0) R.string.credit else R.string.debit) +
             ": " + amount + " " + stringResource(currencyUnit(currencyId)),
         color = color,
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .background(color.copy(alpha = 0.14f), RoundedCornerShape(20.dp))
             .padding(horizontal = 10.dp, vertical = 6.dp)
