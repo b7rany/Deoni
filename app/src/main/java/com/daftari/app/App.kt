@@ -9,6 +9,12 @@ import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -279,30 +285,56 @@ fun AppNavigation() {
         Nav.screen = Screen.Home
     }
 
-    when (screen) {
-        Screen.Home -> HomeScreen(
-            dao = dao,
-            onOpenCustomer = { Nav.screen = Screen.Ledger(it) },
-            onOpenSettings = { Nav.screen = Screen.Settings }
-        )
+    AnimatedContent(
+        targetState = screen,
+        transitionSpec = {
+            (
+                fadeIn(
+                    animationSpec = tween(
+                        durationMillis = AppMotion.ScreenEnterMs,
+                        easing = AppMotion.EmphasizedDecelerate
+                    )
+                ) + scaleIn(
+                    initialScale = 0.985f,
+                    animationSpec = tween(
+                        durationMillis = AppMotion.ScreenEnterMs,
+                        easing = AppMotion.EmphasizedDecelerate
+                    )
+                )
+            ) togetherWith fadeOut(
+                animationSpec = tween(
+                    durationMillis = AppMotion.ScreenExitMs,
+                    easing = AppMotion.EmphasizedAccelerate
+                )
+            )
+        },
+        label = "app-screen-transition"
+    ) { targetScreen ->
+        when (targetScreen) {
+            Screen.Home -> HomeScreen(
+                dao = dao,
+                onOpenCustomer = { Nav.screen = Screen.Ledger(it) },
+                onOpenSettings = { Nav.screen = Screen.Settings }
+            )
 
-        Screen.Customers -> CustomersScreen(
-            dao = dao,
-            onOpenCustomer = { Nav.screen = Screen.Ledger(it) }
-        )
+            Screen.Customers -> CustomersScreen(
+                dao = dao,
+                onOpenCustomer = { Nav.screen = Screen.Ledger(it) }
+            )
 
-        Screen.Reports -> ReportsScreen(dao = dao)
+            Screen.Reports -> ReportsScreen(dao = dao)
 
-        Screen.Settings -> SettingsScreen(
-            dao = dao,
-            security = security,
-            onBack = { Nav.screen = Screen.Home }
-        )
+            Screen.Settings -> SettingsScreen(
+                dao = dao,
+                security = security,
+                onBack = { Nav.screen = Screen.Home }
+            )
 
-        is Screen.Ledger -> LedgerScreen(
-            dao = dao,
-            customerId = screen.customerId,
-            onBack = { Nav.screen = Screen.Home }
-        )
+            is Screen.Ledger -> LedgerScreen(
+                dao = dao,
+                customerId = targetScreen.customerId,
+                onBack = { Nav.screen = Screen.Home }
+            )
+        }
     }
 }
