@@ -120,10 +120,10 @@ fun SummaryCell(label: String, amount: String, color: Color, modifier: Modifier 
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, style = MaterialTheme.typography.labelMedium)
         Spacer(Modifier.height(4.dp))
-        Text(
-            amount,
+        AnimatedValueText(
+            value = amount,
             color = color,
-            style = MaterialTheme.typography.titleMedium,
+            fontSize = MaterialTheme.typography.titleMedium.fontSize,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -334,7 +334,7 @@ fun LedgerScreen(dao: LedgerDao, customerId: Long, onBack: () -> Unit) {
                 // موضع العملية في الترتيب الزمني، لحساب الرصيد التراكمي
                 val i = if (oldestFirst) position else entries.lastIndex - position
                 ListItem(
-                    modifier = Modifier.combinedClickable(
+                    modifier = Modifier.animateItem().combinedClickable(
                         onClick = { selected = e },
                         onLongClick = { selected = e }
                     ),
@@ -360,10 +360,10 @@ fun LedgerScreen(dao: LedgerDao, customerId: Long, onBack: () -> Unit) {
                         }
                     },
                     trailingContent = {
-                        Text(
-                            (if (e.type > 0) "↑ " else "↓ ") + formatAmount(e.amount),
+                        AnimatedValueText(
+                            value = (if (e.type > 0) "↑ " else "↓ ") + formatAmount(e.amount),
                             color = if (e.type > 0) creditColor() else debitColor(),
-                            style = MaterialTheme.typography.titleMedium,
+                            fontSize = MaterialTheme.typography.titleMedium.fontSize,
                             fontWeight = FontWeight.Bold
                         )
                     }

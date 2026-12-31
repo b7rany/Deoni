@@ -27,12 +27,13 @@ on:
       - main
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   validate:
     name: Test and validate before release
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
@@ -44,13 +45,16 @@ jobs:
           java-version: "17"
 
       - name: Run unit tests and Android lint
-        run: ./gradlew --no-daemon testDebugUnitTest lintDebug
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
 
   build:
     if: github.event_name != 'pull_request'
     needs: validate
     name: Build Signed Deoni APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout source

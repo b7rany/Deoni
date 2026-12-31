@@ -1,6 +1,9 @@
 package com.daftari.app
 
 import android.app.Activity
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.SolidColor
@@ -98,7 +101,14 @@ private fun WaveHeader() {
 private fun Stat(label: Int, value: String, unit: String, color: Color, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(stringResource(label), color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text(value, color = color, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        AnimatedValueText(
+            value = value,
+            color = color,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
         Text(unit, color = color, fontSize = 10.sp)
     }
 }
@@ -163,12 +173,28 @@ private fun CurrencyChips(selected: Long, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         CURRENCY_IDS.forEach { id ->
             val on = id == selected
+            val chipColor by animateColorAsState(
+                targetValue = if (on) Color(0xFF0D8040) else MaterialTheme.colorScheme.surface,
+                animationSpec = tween(
+                    durationMillis = AppMotion.ColorMs,
+                    easing = AppMotion.Standard
+                ),
+                label = "currency-chip-container"
+            )
+            val chipContentColor by animateColorAsState(
+                targetValue = if (on) Color.White else MaterialTheme.colorScheme.onSurface,
+                animationSpec = tween(
+                    durationMillis = AppMotion.ColorMs,
+                    easing = AppMotion.Standard
+                ),
+                label = "currency-chip-content"
+            )
             Surface(
                 onClick = { AppSettings.setCurrency(id) },
                 modifier = Modifier.weight(1f).height(46.dp),
                 shape = RoundedCornerShape(12.dp),
-                color = if (on) Color(0xFF0D8040) else MaterialTheme.colorScheme.surface,
-                contentColor = if (on) Color.White else MaterialTheme.colorScheme.onSurface
+                color = chipColor,
+                contentColor = chipContentColor
             ) {
                 Column(
                     verticalArrangement = Arrangement.Center,
@@ -262,9 +288,16 @@ private fun CustomerCard(
     currencyId: Long,
     hidden: Boolean,
     showBalance: Boolean = true,
+    itemModifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    OutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).clickable(onClick = onClick)) {
+    OutlinedCard(
+        itemModifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 3.dp)
+            .animateContentSize(animationSpec = tween(AppMotion.ColorMs, easing = AppMotion.Standard))
+            .clickable(onClick = onClick)
+    ) {
         Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
             PersonAvatar(c.id)
             Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
@@ -281,13 +314,14 @@ private fun CustomerCard(
 private fun BalancePill(balance: Long, currencyId: Long, hidden: Boolean) {
     val color = balanceColor(balance)
     val amount = if (hidden) HIDDEN else formatAmount(abs(balance))
-    Text(
-        stringResource(if (balance >= 0) R.string.credit else R.string.debit) +
+    AnimatedValueText(
+        value = stringResource(if (balance >= 0) R.string.credit else R.string.debit) +
             ": " + amount + " " + stringResource(currencyUnit(currencyId)),
         color = color,
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .background(color.copy(alpha = 0.14f), RoundedCornerShape(20.dp))
             .padding(horizontal = 10.dp, vertical = 6.dp)
@@ -428,7 +462,7 @@ fun HomeScreen(dao: LedgerDao, onOpenCustomer: (Long) -> Unit, onOpenSettings: (
                     }
 
                     items(sorted.matching(query), key = { it.id }) { c ->
-                        CustomerCard(c, currencyId, hidden, showBalance = false) { onOpenCustomer(c.id) }
+                        CustomerCard(c, currencyId, hidden, showBalance = false, itemModifier = Modifier.animateItem()) { onOpenCustomer(c.id) }
                     }
                 }
             }
@@ -501,7 +535,7 @@ fun CustomersScreen(dao: LedgerDao, onOpenCustomer: (Long) -> Unit) {
                 )
             }
             items(customers.sortedBy { it.name.lowercase() }.matching(query), key = { it.id }) { c ->
-                CustomerCard(c, currencyId, hidden) { onOpenCustomer(c.id) }
+                CustomerCard(c, currencyId, hidden, itemModifier = Modifier.animateItem()) { onOpenCustomer(c.id) }
             }
         }
     }
