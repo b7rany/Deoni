@@ -45,7 +45,7 @@ jobs:
           java-version: "17"
 
       - name: Run unit tests and Android lint
-        run: ./gradlew --no-daemon testDebugUnitTest lintDebug
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
 
   build:
     if: github.event_name != 'pull_request'
