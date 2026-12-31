@@ -334,7 +334,7 @@ fun LedgerScreen(dao: LedgerDao, customerId: Long, onBack: () -> Unit) {
                 // موضع العملية في الترتيب الزمني، لحساب الرصيد التراكمي
                 val i = if (oldestFirst) position else entries.lastIndex - position
                 ListItem(
-                    modifier = Modifier.combinedClickable(
+                    modifier = Modifier.animateItem().combinedClickable(
                         onClick = { selected = e },
                         onLongClick = { selected = e }
                     ),
