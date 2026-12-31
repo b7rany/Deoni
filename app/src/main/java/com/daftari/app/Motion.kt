@@ -52,6 +52,7 @@ fun AnimatedValueText(
     overflow: TextOverflow = TextOverflow.Clip
 ) {
     AnimatedContent(
+        modifier = modifier,
         targetState = value,
         transitionSpec = {
             (
@@ -72,13 +73,12 @@ fun AnimatedValueText(
                     durationMillis = AppMotion.ValueExitMs,
                     easing = AppMotion.EmphasizedAccelerate
                 )
-            ) using SizeTransform(clip = false)
+            ) using SizeTransform(clip = true)
         },
         label = "financial-value-transition"
     ) { displayedValue ->
         Text(
             text = displayedValue,
-            modifier = modifier,
             color = color,
             fontSize = fontSize,
             fontWeight = fontWeight,
