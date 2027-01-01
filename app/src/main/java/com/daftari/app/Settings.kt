@@ -195,6 +195,7 @@ fun SettingsScreen(
     val userName by AppSettings.userName.collectAsState()
     val userPhone by AppSettings.userPhone.collectAsState()
     var busy by rememberSaveable { mutableStateOf(false) }
+    var showReleaseHistory by rememberSaveable { mutableStateOf(false) }
 
     fun toast(@StringRes id: Int) = Toast.makeText(context, id, Toast.LENGTH_SHORT).show()
     val localStoragePermission = rememberLauncherForActivityResult(
@@ -576,6 +577,35 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                TextButton(onClick = { showReleaseHistory = true }) {
+                    Text(stringResource(R.string.release_history))
+                }
+                if (showReleaseHistory) {
+                    AlertDialog(
+                        onDismissRequest = { showReleaseHistory = false },
+                        title = { Text(stringResource(R.string.release_history_title)) },
+                        text = {
+                            Column(
+                                modifier = Modifier.heightIn(max = 360.dp)
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(stringResource(R.string.update_title, "1.6.1"),
+                                    style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(R.string.update_161_notes))
+                                HorizontalDivider()
+                                Text(stringResource(R.string.update_title, "1.6.0"),
+                                    style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(R.string.update_160_notes))
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { showReleaseHistory = false }) {
+                                Text(stringResource(R.string.done))
+                            }
+                        }
+                    )
+                }
                 Text(
                     stringResource(R.string.about_desc),
                     style = MaterialTheme.typography.bodyLarge,
