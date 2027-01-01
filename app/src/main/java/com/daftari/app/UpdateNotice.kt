@@ -13,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,9 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.ProcessLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -38,16 +34,6 @@ private data class DeoniRelease(
     val updateUrl: String,
     val releaseNotes: String
 )
-
-private fun compareVersions(left: String, right: String): Int {
-    val a = left.trim().removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
-    val b = right.trim().removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
-    for (i in 0 until maxOf(a.size, b.size)) {
-        val diff = a.getOrElse(i) { 0 }.compareTo(b.getOrElse(i) { 0 })
-        if (diff != 0) return diff
-    }
-    return 0
-}
 
 private suspend fun fetchLatestDeoniRelease(): DeoniRelease? = withContext(Dispatchers.IO) {
     var connection: HttpURLConnection? = null
@@ -62,13 +48,11 @@ private suspend fun fetchLatestDeoniRelease(): DeoniRelease? = withContext(Dispa
         }
         if (connection.responseCode !in 200..299) return@withContext null
 
-        val json = connection.inputStream.bufferedReader().use { it.readText() }
-        val release = JSONObject(json)
+        val release = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
         val version = release.optString("tag_name").removePrefix("v")
         val releasePage = release.optString("html_url")
         val assets = release.optJSONArray("assets")
         var apkUrl: String? = null
-
         if (assets != null) {
             for (i in 0 until assets.length()) {
                 val asset = assets.optJSONObject(i) ?: continue
@@ -79,14 +63,9 @@ private suspend fun fetchLatestDeoniRelease(): DeoniRelease? = withContext(Dispa
                 }
             }
         }
-
         val updateUrl = apkUrl ?: releasePage.takeIf { it.startsWith("https://") }
         if (version.isBlank() || updateUrl.isNullOrBlank()) null
-        else DeoniRelease(
-            version = version,
-            updateUrl = updateUrl,
-            releaseNotes = release.optString("body").trim()
-        )
+        else DeoniRelease(version, updateUrl, release.optString("body").trim())
     } catch (_: Exception) {
         null
     } finally {
@@ -94,100 +73,135 @@ private suspend fun fetchLatestDeoniRelease(): DeoniRelease? = withContext(Dispa
     }
 }
 
+private fun bundledReleaseNotes(context: android.content.Context, version: String): String {
+    return when (version) {
+        "1.6.1" -> context.getString(R.string.update_161_notes)
+        "1.6.0" -> context.getString(R.string.update_160_notes)
+        else -> context.getString(R.string.update_generic_notes)
+    }
+}
+
 /**
- * Checks GitHub Releases on launch and when the app returns to foreground.
- * A release is announced only once per version on this device.
+ * Shows bundled, offline release notes once after a fresh install or version upgrade.
+ * The acknowledgement is saved only after the customer taps Continue.
+ * Network update checking is optional and never blocks the offline release notes.
  */
 @Composable
 fun UpdateNotice() {
     val context = LocalContext.current
     val userName by AppSettings.userName.collectAsState()
     val lockEnabled by AppSettings.lockEnabled.collectAsState()
+    val currentVersion = BuildConfig.VERSION_NAME
+    var showWhatsNew by remember { mutableStateOf(false) }
+    var whatsNewVersion by remember { mutableStateOf(currentVersion) }
     var availableRelease by remember { mutableStateOf<DeoniRelease?>(null) }
-    var foregroundCheck by remember { mutableStateOf(0) }
+    var checkedForUpdate by remember { mutableStateOf(false) }
 
-    DisposableEffect(Unit) {
-        var isInitialStart = true
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START) {
-                if (isInitialStart) {
-                    isInitialStart = false
-                } else {
-                    foregroundCheck++
+    LaunchedEffect(userName, lockEnabled, Session.unlocked, currentVersion) {
+        if (userName.isBlank() || (lockEnabled && !Session.unlocked)) return@LaunchedEffect
+
+        val preferences = context.getSharedPreferences(
+            "deoni_update_notice", android.content.Context.MODE_PRIVATE
+        )
+        val lastSeenVersion = preferences.getString("last_seen_version", null)
+
+        if (lastSeenVersion != currentVersion) {
+            whatsNewVersion = currentVersion
+            showWhatsNew = true
+        }
+
+        if (!checkedForUpdate) {
+            checkedForUpdate = true
+            val latest = fetchLatestDeoniRelease()
+            if (latest != null) {
+                val installed = currentVersion.split(".").map { it.toIntOrNull() ?: 0 }
+                val remote = latest.version.split(".").map { it.toIntOrNull() ?: 0 }
+                val count = maxOf(installed.size, remote.size)
+                val comparison = (0 until count).firstNotNullOfOrNull { index ->
+                    val diff = (remote.getOrElse(index) { 0 }).compareTo(installed.getOrElse(index) { 0 })
+                    diff.takeIf { it != 0 }
+                } ?: 0
+                val lastAnnounced = preferences.getString("last_announced_version", null)
+                if (comparison > 0 && lastAnnounced != latest.version) {
+                    availableRelease = latest
+                    preferences.edit().putString("last_announced_version", latest.version).apply()
                 }
             }
         }
-        val lifecycle = ProcessLifecycleOwner.get().lifecycle
-        lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(userName, lockEnabled, Session.unlocked, foregroundCheck) {
-        availableRelease = null
-        if (userName.isBlank() || (lockEnabled && !Session.unlocked)) {
-            return@LaunchedEffect
-        }
-
-        val latest = fetchLatestDeoniRelease() ?: return@LaunchedEffect
-        if (compareVersions(latest.version, BuildConfig.VERSION_NAME) <= 0) {
-            return@LaunchedEffect
-        }
-
-        val preferences = context.getSharedPreferences("deoni_update_notice", android.content.Context.MODE_PRIVATE)
-        val lastAnnouncedVersion = preferences.getString("last_announced_version", null)
-        if (lastAnnouncedVersion != latest.version) {
-            // Save before showing so dismissing the dialog does not cause repeated prompts.
-            preferences.edit().putString("last_announced_version", latest.version).apply()
-            availableRelease = latest
-        }
-    }
-
-    val release = availableRelease
-    if (release != null) {
+    if (showWhatsNew) {
         AlertDialog(
-            onDismissRequest = { availableRelease = null },
-            title = {
-                Text(stringResource(R.string.update_title, release.version))
+            onDismissRequest = {
+                context.getSharedPreferences("deoni_update_notice", android.content.Context.MODE_PRIVATE)
+                    .edit().putString("last_seen_version", whatsNewVersion).apply()
+                showWhatsNew = false
             },
+            title = { Text(stringResource(R.string.update_title, whatsNewVersion)) },
             text = {
                 Column(
-                    modifier = Modifier
-                        .heightIn(max = 360.dp)
+                    modifier = Modifier.heightIn(max = 380.dp)
                         .verticalScroll(rememberScrollState())
                 ) {
-                    Text(stringResource(R.string.update_available_message, release.version))
-                    Spacer(Modifier.height(14.dp))
+                    Text(stringResource(R.string.update_welcome_message))
+                    Spacer(Modifier.height(12.dp))
                     Text(
-                        text = stringResource(R.string.update_notes_heading),
+                        stringResource(R.string.update_notes_heading),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = release.releaseNotes.ifBlank {
-                            stringResource(R.string.update_notes_empty)
-                        },
+                        bundledReleaseNotes(context, whatsNewVersion),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    availableRelease = null
-                    runCatching {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(release.updateUrl))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        )
-                    }
-                }) {
-                    Text(stringResource(R.string.update_download))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { availableRelease = null }) {
-                    Text(stringResource(R.string.update_later))
-                }
+                    context.getSharedPreferences("deoni_update_notice", android.content.Context.MODE_PRIVATE)
+                        .edit().putString("last_seen_version", whatsNewVersion).apply()
+                    showWhatsNew = false
+                }) { Text(stringResource(R.string.update_acknowledge)) }
             }
         )
+    } else {
+        val release = availableRelease
+        if (release != null) {
+            AlertDialog(
+                onDismissRequest = { availableRelease = null },
+                title = { Text(stringResource(R.string.update_available_title)) },
+                text = {
+                    Column(
+                        modifier = Modifier.heightIn(max = 360.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Text(stringResource(R.string.update_available_message, release.version))
+                        Spacer(Modifier.height(14.dp))
+                        Text(stringResource(R.string.update_notes_heading), style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            release.releaseNotes.ifBlank { stringResource(R.string.update_notes_empty) },
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        availableRelease = null
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(release.updateUrl))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    }) { Text(stringResource(R.string.update_download)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { availableRelease = null }) {
+                        Text(stringResource(R.string.update_later))
+                    }
+                }
+            )
+        }
     }
 }
