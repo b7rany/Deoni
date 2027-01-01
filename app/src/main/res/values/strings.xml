@@ -213,4 +213,11 @@
     <string name="report_yearly">This year</string>
     <string name="report_credit_period">Credit entries during period</string>
     <string name="report_debit_period">Debit entries during period</string>
+
+    <string name="update_welcome_message">Welcome to Deoni. Here are the main features and improvements in this version.</string>
+    <string name="update_161_notes">• Automatically shows the main improvements the first time the app opens after installation or upgrade.\n• Release notes are bundled in the app and available offline.\n• Previous release notes are available from About in Settings.\n• The same version notice is not shown again after acknowledgement.</string>
+    <string name="update_160_notes">• Updated the app identity and name to Deoni.\n• Added GitHub release update checking.\n• Shows new release details and a download link.</string>
+    <string name="update_generic_notes">• General app improvements.\n• Bug fixes, stability and usability improvements.</string>
+    <string name="release_history">Release history</string>
+    <string name="release_history_title">Features and release history</string>
 </resources>
