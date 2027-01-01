@@ -216,4 +216,11 @@
     <string name="report_yearly">هذه السنة</string>
     <string name="report_credit_period">المبالغ المسجلة كـ له خلال الفترة</string>
     <string name="report_debit_period">المبالغ المسجلة كـ عليه خلال الفترة</string>
+
+    <string name="update_welcome_message">مرحباً بك في تطبيق ديوني. هذه أبرز المزايا والتحسينات التي أُضيفت في هذا الإصدار.</string>
+    <string name="update_161_notes">• نافذة تلقائية تعرض أهم المزايا عند أول تشغيل بعد تثبيت التطبيق أو تحديثه.\n• تفاصيل المزايا محفوظة داخل التطبيق وتظهر دون الحاجة إلى الإنترنت.\n• سجل للتحديثات السابقة يمكن الرجوع إليه من قسم «حول التطبيق» في الإعدادات.\n• لا تتكرر نافذة الإصدار نفسه بعد إقرار العميل بقراءتها.</string>
+    <string name="update_160_notes">• تغيير هوية التطبيق واسمه إلى «ديوني».\n• إضافة التحقق من وجود إصدار أحدث عبر GitHub.\n• عرض تفاصيل الإصدار الجديد مع رابط تحميله.</string>
+    <string name="update_generic_notes">• تحسينات عامة على التطبيق.\n• إصلاحات للأخطاء وتحسين الاستقرار وسهولة الاستخدام.</string>
+    <string name="release_history">سجل التحديثات</string>
+    <string name="release_history_title">سجل المزايا والتحديثات</string>
 </resources>
