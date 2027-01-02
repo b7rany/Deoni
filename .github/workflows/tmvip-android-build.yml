@@ -45,15 +45,15 @@ jobs:
                   continue
               source = path.read_text()
               updated, count = re.subn(
-                  r'(?m)^(\s*)(?:compileSdkVersion|compileSdk)\s*(?:=\s*)?flutter\.compileSdkVersion\b',
-                  r'\g<1>compileSdk = 36' if path.suffix == '.kts' else r'\g<1>compileSdkVersion 36',
+                  r'(?m)^(\\s*)(?:compileSdkVersion|compileSdk)\\s*(?:=\\s*)?flutter\\.compileSdkVersion\\b',
+                  r'\\g<1>compileSdk = 36' if path.suffix == '.kts' else r'\\g<1>compileSdkVersion 36',
                   source,
               )
               if count:
                   path.write_text(updated)
                   print(f'Updated {path} to compileSdk 36')
                   sys.exit(0)
-              if re.search(r'(?m)^\s*compileSdk(?:Version)?\s*(?:=\s*)?36\b', source):
+              if re.search(r'(?m)^\\s*compileSdk(?:Version)?\\s*(?:=\\s*)?36\\b', source):
                   print(f'{path} already uses compileSdk 36')
                   sys.exit(0)
           print('Could not safely locate Flutter compileSdk setting in android/app Gradle file.', file=sys.stderr)
@@ -83,7 +83,7 @@ jobs:
       - name: Locate and stage APK
         shell: bash
         run: |
-          APK="$(find . -type f \( -path '*/build/outputs/apk/*/*.apk' -o -path '*/build/app/outputs/flutter-apk/*.apk' \) -print -quit)"
+          APK="$(find . -type f \\( -path '*/build/outputs/apk/*/*.apk' -o -path '*/build/app/outputs/flutter-apk/*.apk' \\) -print -quit)"
           if [ -z "$APK" ]; then
             echo "::error::انتهى البناء دون إنشاء ملف APK."
             exit 1
@@ -105,10 +105,17 @@ jobs:
     permissions:
       contents: write
     steps:
+      # This job runs on a fresh runner, so it needs its own checkout.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@v4
         with:
           name: tmvip-apk
           path: dist
+
       - name: Publish public APK release
         env:
           GH_TOKEN: ${{ github.token }}
